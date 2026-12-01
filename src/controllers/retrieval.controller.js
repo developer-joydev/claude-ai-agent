@@ -1,0 +1,42 @@
+import { env } from "../config/env.js";
+import { retrieveRelevantChunks } from "../services/retrieval/semantic-retrieval.service.js";
+import { semanticSearchSchema } from "../validators/retrieval.validator.js";
+
+export const semanticSearchController = async (req, res, next) => {
+  try {
+    const validation = semanticSearchSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Validation failed.",
+        errors: validation.error.flatten().fieldErrors,
+      });
+    }
+
+    const { query, documentId, limit } = validation.data;
+
+    // Temporary development identity.
+    // Replace with req.user.id after authentication is implemented.
+    const userId = env.DEV_USER_ID;
+
+    const results = await retrieveRelevantChunks({
+      query,
+      userId,
+      documentId,
+      limit,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Semantic search completed successfully.",
+      data: {
+        query,
+        resultCount: results.length,
+        results,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};

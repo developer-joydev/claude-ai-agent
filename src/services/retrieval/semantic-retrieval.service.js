@@ -1,0 +1,85 @@
+import mongoose from "mongoose";
+
+import { env } from "../../config/env.js";
+import DocumentChunk from "../../models/document-chunk.model.js";
+import { generateEmbedding } from "../embeddings/voyage.service.js";
+
+const VECTOR_INDEX_NAME = "document_chunks_vector_index";
+
+const DEFAULT_LIMIT = 5;
+const MAX_LIMIT = 20;
+
+export const retrieveRelevantChunks = async ({
+  query,
+  userId,
+  documentId,
+  limit = DEFAULT_LIMIT,
+}) => {
+  if (!query || typeof query !== "string" || !query.trim()) {
+    throw new Error("Search query is required.");
+  }
+
+  if (!userId) {
+    throw new Error("User ID is required for document retrieval.");
+  }
+
+  const normalizedLimit = Math.min(
+    Math.max(Number(limit) || DEFAULT_LIMIT, 1),
+    MAX_LIMIT,
+  );
+
+  // Validate an optional document ID before using it as a filter.
+  if (documentId && !mongoose.Types.ObjectId.isValid(documentId)) {
+    throw new Error("Invalid document ID.");
+  }
+
+  // Generate an embedding specifically for a search query.
+  const queryVector = await generateEmbedding(query.trim(), "query");
+
+  if (
+    !Array.isArray(queryVector) ||
+    queryVector.length !== Number(env.VOYAGE_EMBEDDING_DIMENSIONS)
+  ) {
+    throw new Error("Invalid query embedding dimensions.");
+  }
+
+  // Always scope retrieval to the current user.
+  const filter = {
+    userId: { $eq: userId },
+  };
+
+  // Optionally restrict retrieval to one uploaded document.
+  if (documentId) {
+    filter.documentId = {
+      $eq: new mongoose.Types.ObjectId(documentId),
+    };
+  }
+
+  const results = await DocumentChunk.aggregate([
+    {
+      $vectorSearch: {
+        // The $vectorSearch stage must be the first stage in this aggregation pipeline
+        index: VECTOR_INDEX_NAME,
+        path: "embedding",
+        queryVector,
+        numCandidates: Math.max(normalizedLimit * 20, 100), //numCandidates controls how many candidate vectors MongoDB considers before returning the requested number of results. We're starting with at least 100 candidates
+        limit: normalizedLimit,
+        filter,
+      },
+    },
+    {
+      $project: {
+        _id: 1,
+        documentId: 1,
+        chunkIndex: 1,
+        content: 1,
+        metadata: 1,
+        score: {
+          $meta: "vectorSearchScore",
+        },
+      },
+    },
+  ]);
+
+  return results;
+};

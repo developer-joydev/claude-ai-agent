@@ -1,3 +1,4 @@
+import multer from "multer";
 import { env } from "../config/env.js";
 import logger from "../utils/logger.js";
 
@@ -11,6 +12,24 @@ const errorMiddleware = (err, req, res, next) => {
     },
     "Application error occurred",
   );
+
+  // Handle Multer errors (File Upload)
+  if (err instanceof multer.MulterError) {
+    return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({
+      success: false,
+      message:
+        err.code === "LIMIT_FILE_SIZE"
+          ? "File size cannot exceed 10 MB."
+          : err.message,
+    });
+  }
+
+  if (err.message === "Only PDF and TXT files are supported.") {
+    return res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
 
   let statusCode = err.statusCode || 500;
   let message = err.message || "Internal server error";
