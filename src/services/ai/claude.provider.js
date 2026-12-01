@@ -6,7 +6,7 @@ class ClaudeProvider extends AIProvider {
   async generateResponse({ model, maxTokens, system, messages, tools = [] }) {
     try {
       const response = await anthropic.messages.create({
-        model: model || "claude-3-5-sonnet-20241022",
+        model: model || "claude-haiku-5-5",
         max_tokens: maxTokens || 1024,
         system,
         messages,

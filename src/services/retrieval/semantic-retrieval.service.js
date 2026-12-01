@@ -68,12 +68,27 @@ export const retrieveRelevantChunks = async ({
       },
     },
     {
+      $lookup: {
+        from: "documents",
+        localField: "documentId",
+        foreignField: "_id",
+        as: "document",
+      },
+    },
+    {
+      $unwind: {
+        path: "$document",
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+    {
       $project: {
         _id: 1,
         documentId: 1,
         chunkIndex: 1,
         content: 1,
         metadata: 1,
+        documentName: "$document.originalName",
         score: {
           $meta: "vectorSearchScore",
         },

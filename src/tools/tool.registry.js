@@ -1,7 +1,8 @@
 import { calculatorTool } from "./calculator.tool.js";
 import { datetimeTool } from "./datetime.tool.js";
+import { documentSearchTool } from "./document-search.tool.js";
 
-const registeredTools = [datetimeTool, calculatorTool];
+const registeredTools = [datetimeTool, calculatorTool, documentSearchTool];
 
 const toolMap = new Map(registeredTools.map((tool) => [tool.name, tool]));
 
@@ -13,10 +14,10 @@ export const getToolDefinitions = () => {
   }));
 };
 
-export const executeTool = async (name, input) => {
+export const executeTool = async (name, input, context = {}) => {
   const tool = toolMap.get(name);
   if (!tool) {
     throw new Error(`Tool ${name} not found`);
   }
-  return tool.execute(input);
+  return tool.execute(input, context);
 };

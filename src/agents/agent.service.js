@@ -101,15 +101,18 @@ export const runAgent = async ({
     const toolResults = await Promise.all(
       toolUseBlocks.map(async (toolCall) => {
         try {
-          const output = await executeTool(toolCall.name, toolCall.input);
+          const output = await executeTool(toolCall.name, toolCall.input, {
+            userId,
+          });
           toolExecutions.push({
             name: toolCall.name,
             status: "success",
+            sources: output?.sources,
           });
           return {
             type: "tool_result",
             tool_use_id: toolCall.id,
-            content: output,
+            content: JSON.stringify(output),
           };
         } catch (error) {
           toolExecutions.push({
@@ -142,6 +145,11 @@ export const runAgent = async ({
     throw error;
   }
 
+  // Extract retrieved sources from tool executions
+  const retrievedSources = toolExecutions
+    .filter((execution) => execution.name === "search_documents")
+    .flatMap((execution) => execution.sources ?? []);
+
   return {
     ...finalResult,
     usage: {
@@ -154,7 +162,7 @@ export const runAgent = async ({
       agentName: agent.name,
       provider: agent.provider,
       toolCallCount: toolExecutions.length,
-      toolExecutions,
+      retrievedSources,
       planning: planningMetadata,
     },
   };
