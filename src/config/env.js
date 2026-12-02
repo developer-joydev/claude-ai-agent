@@ -19,6 +19,10 @@ const envSchema = z.object({
   VOYAGE_API_KEY: z.string().min(1),
   VOYAGE_MODEL: z.string().default("voyage-4-lite"),
   VOYAGE_EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(1024),
+  CORS_ORIGINS: z.string().default("http://localhost:3000"),
+  API_RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000),
+  API_RATE_LIMIT_MAX: z.coerce.number().default(100),
+  AI_RATE_LIMIT_MAX: z.coerce.number().default(20),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

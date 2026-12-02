@@ -3,6 +3,12 @@ import express from "express";
 import pinoHttp from "pino-http";
 import errorMiddleware from "./middleware/error.middleware.js";
 import notFoundMiddleware from "./middleware/not-found.middleware.js";
+import {
+  aiRateLimiter,
+  apiRateLimiter,
+  corsOptions,
+  securityHeaders,
+} from "./middleware/security.middleware.js";
 import chatRoutes from "./routes/chat.routes.js";
 import conversationRoutes from "./routes/conversation.routes.js";
 import documentRoutes from "./routes/document.routes.js";
@@ -16,20 +22,26 @@ const app = express();
 // Request logging
 app.use(pinoHttp({ logger }));
 
-// CORS
-app.use(cors());
+// Security headers
+app.use(securityHeaders);
+
+// CORS restrictions
+app.use(cors(corsOptions));
 // Parse JSON bodies
 app.use(express.json({ limit: "1mb" }));
 // Parse URL-encoded bodies
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
+// General API rate limiting
+app.use("/api", apiRateLimiter);
+
 // API routes
 app.use("/api/v1/health", healthRoutes);
-app.use("/api/v1/chat", chatRoutes);
-app.use("/api/v1/conversations", conversationRoutes);
+app.use("/api/v1/chat", aiRateLimiter, chatRoutes);
+app.use("/api/v1/conversations", aiRateLimiter, conversationRoutes);
 app.use("/api/v1/memories", memoryRoutes);
 app.use("/api/v1/documents", documentRoutes);
-app.use("/api/v1/retrieval", retrievalRoutes);
+app.use("/api/v1/retrieval", aiRateLimiter, retrievalRoutes);
 
 // Handle unknown routes
 app.use(notFoundMiddleware);
