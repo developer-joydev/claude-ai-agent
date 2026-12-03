@@ -1,7 +1,9 @@
 import { Router } from "express";
 import conversationController from "../controllers/conversation.controller.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
 
 const router = Router();
+router.use(requireAuth);
 
 router.post("/", conversationController.createConversation);
 router.get("/", conversationController.getConversations);

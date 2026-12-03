@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { env } from "../config/env.js";
 import { retrieveRelevantChunks } from "../services/retrieval/semantic-retrieval.service.js";
 import { semanticSearchSchema } from "../validators/retrieval.validator.js";
@@ -10,7 +11,7 @@ export const semanticSearchController = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Validation failed.",
-        errors: validation.error.flatten().fieldErrors,
+        errors: z.flattenError(validation.error).fieldErrors,
       });
     }
 

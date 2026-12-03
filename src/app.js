@@ -9,6 +9,7 @@ import {
   corsOptions,
   securityHeaders,
 } from "./middleware/security.middleware.js";
+import authRoutes from "./routes/auth.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
 import conversationRoutes from "./routes/conversation.routes.js";
 import documentRoutes from "./routes/document.routes.js";
@@ -42,6 +43,7 @@ app.use("/api/v1/conversations", aiRateLimiter, conversationRoutes);
 app.use("/api/v1/memories", memoryRoutes);
 app.use("/api/v1/documents", documentRoutes);
 app.use("/api/v1/retrieval", aiRateLimiter, retrievalRoutes);
+app.use("/api/v1/auth", authRoutes);
 
 // Handle unknown routes
 app.use(notFoundMiddleware);

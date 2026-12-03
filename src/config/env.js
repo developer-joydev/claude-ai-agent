@@ -23,6 +23,10 @@ const envSchema = z.object({
   API_RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000),
   API_RATE_LIMIT_MAX: z.coerce.number().default(100),
   AI_RATE_LIMIT_MAX: z.coerce.number().default(20),
+  JWT_SECRET: z.string().min(32),
+  JWT_ISSUER: z.string().default("claude-agent-api"),
+  JWT_AUDIENCE: z.string().default("claude-agent-client"),
+  JWT_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
