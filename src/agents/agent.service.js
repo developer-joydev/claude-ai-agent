@@ -7,7 +7,14 @@ import { buildAgentContext } from "../services/agent-context.service.js";
 import claudeProvider from "../services/ai/claude.provider.js";
 import { executePlan } from "../services/planning/plan-executor.service.js";
 import { createPlan } from "../services/planning/planner.service.js";
-import { executeTool, getToolDefinitions } from "../tools/tool.registry.js";
+import {
+  agentToolDefinitions,
+  getToolDefinitions,
+} from "../tools/tool.registry.js";
+import {
+  createToolExecutionContext,
+  executeSecureTool,
+} from "./agent-tool-security.service.js";
 import { assistantAgent } from "./assistant.agent.js";
 
 const providers = {
@@ -26,6 +33,8 @@ export const runAgent = async ({
     throw new Error(`Provider ${agent.provider} is not supported.`);
   }
 
+  const toolContext = createToolExecutionContext(userId);
+
   const context = await buildAgentContext({ agent, messages, userId });
   const agentMessages = [...context.messages];
   const toolDefinitions = getToolDefinitions();
@@ -43,7 +52,7 @@ export const runAgent = async ({
       system: context.system,
       messages: agentMessages,
     });
-    const executions = await executePlan(plan);
+    const executions = await executePlan({ plan, toolContext });
     planningMetadata = {
       enabled: true,
       steps: plan.steps,
@@ -70,7 +79,7 @@ export const runAgent = async ({
       maxTokens: agent.maxTokens,
       system: context.system,
       messages: agentMessages,
-      tools: toolDefinitions,
+      tools: agentToolDefinitions,
     };
 
     const result = onTextDelta
@@ -101,8 +110,13 @@ export const runAgent = async ({
     const toolResults = await Promise.all(
       toolUseBlocks.map(async (toolCall) => {
         try {
-          const output = await executeTool(toolCall.name, toolCall.input, {
-            userId,
+          // const output = await executeTool(toolCall.name, toolCall.input, {
+          //   userId,
+          // });
+          const output = await executeSecureTool({
+            name: toolCall.name,
+            input: toolCall.input,
+            context: toolContext,
           });
           toolExecutions.push({
             name: toolCall.name,

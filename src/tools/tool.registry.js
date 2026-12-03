@@ -1,3 +1,4 @@
+import { AGENT_SECURITY } from "../config/agent-security.config.js";
 import { calculatorTool } from "./calculator.tool.js";
 import { datetimeTool } from "./datetime.tool.js";
 import { documentSearchTool } from "./document-search.tool.js";
@@ -21,3 +22,7 @@ export const executeTool = async (name, input, context = {}) => {
   }
   return tool.execute(input, context);
 };
+
+export const agentToolDefinitions = getToolDefinitions().filter((tool) =>
+  AGENT_SECURITY.allowedTools.includes(tool.name),
+);

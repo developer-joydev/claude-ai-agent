@@ -1,8 +1,8 @@
-import { executeTool } from "../../tools/tool.registry.js";
+import { executeSecureTool } from "./agent-tool-security.service.js";
 
 const MAX_PLAN_STEPS = 5;
 
-export const executePlan = async (plan) => {
+export const executePlan = async ({ plan, toolContext }) => {
   if (!Array.isArray(plan.steps)) {
     throw new Error("Plan must have a steps array");
   }
@@ -15,7 +15,12 @@ export const executePlan = async (plan) => {
 
   for (const step of plan.steps) {
     try {
-      const result = await executeTool(step.tool, step.input);
+      // const result = await executeTool(step.tool, step.input);
+      const result = await executeSecureTool({
+        name: step.tool,
+        input: step.input,
+        context: toolContext,
+      });
       executions.push({
         stepId: step.id,
         description: step.description,
