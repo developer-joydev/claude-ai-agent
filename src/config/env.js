@@ -15,7 +15,6 @@ const envSchema = z.object({
     .string()
     .min(1, "ANTHROPIC_MODEL is required")
     .default("claude-haiku-5-5"),
-  DEV_USER_ID: z.string().min(1, "DEV_USER_ID is required"),
   VOYAGE_API_KEY: z.string().min(1),
   VOYAGE_MODEL: z.string().default("voyage-4-lite"),
   VOYAGE_EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(1024),

@@ -10,7 +10,7 @@ import { extractDocumentText } from "./document-extractor.service.js";
 
 const EMBEDDING_BATCH_SIZE = 32;
 
-export const ingestDocument = async ({ file, userId = env.DEV_USER_ID }) => {
+export const ingestDocument = async ({ file, userId }) => {
   if (!file) {
     throw new Error("Document file is required.");
   }

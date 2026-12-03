@@ -1,5 +1,8 @@
+/**
+ * Retrieval Controller
+ * Handles semantic search and retrieval operations
+ */
 import { z } from "zod";
-import { env } from "../config/env.js";
 import { retrieveRelevantChunks } from "../services/retrieval/semantic-retrieval.service.js";
 import { semanticSearchSchema } from "../validators/retrieval.validator.js";
 
@@ -19,7 +22,7 @@ export const semanticSearchController = async (req, res, next) => {
 
     // Temporary development identity.
     // Replace with req.user.id after authentication is implemented.
-    const userId = env.DEV_USER_ID;
+    const userId = req.user.id;
 
     const results = await retrieveRelevantChunks({
       query,

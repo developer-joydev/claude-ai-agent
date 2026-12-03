@@ -1,3 +1,7 @@
+/**
+ * Chat Controller
+ * Handles chat message sending and response generation
+ */
 import claudeService from "../services/claude.service.js";
 import { chatSchema } from "../validators/chat.validator.js";
 

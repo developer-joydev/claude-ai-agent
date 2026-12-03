@@ -8,6 +8,11 @@ const conversationSchema = new mongoose.Schema(
       trim: true,
       maxlength: 200,
     },
+    userId: {
+      type: String,
+      required: true,
+      index: true,
+    },
   },
   {
     timestamps: true,

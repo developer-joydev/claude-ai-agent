@@ -2,7 +2,6 @@
  * Document Controller
  * Handles document upload and ingestion, retrieval, and processing
  */
-import { env } from "../config/env.js";
 import Document from "../models/document.model.js";
 import { ingestDocument } from "../services/documents/document-ingestion.service.js";
 
@@ -17,7 +16,7 @@ export const uploadDocumentController = async (req, res, next) => {
 
     const result = await ingestDocument({
       file: req.file,
-      userId: env.DEV_USER_ID,
+      userId: req.user.id,
     });
 
     return res.status(201).json({
@@ -37,7 +36,7 @@ export const uploadDocumentController = async (req, res, next) => {
 export const getDocumentsController = async (req, res, next) => {
   try {
     const documents = await Document.find({
-      userId: env.DEV_USER_ID,
+      userId: req.user.id,
     })
       .sort({ createdAt: -1 })
       .select("-__v");
@@ -55,7 +54,7 @@ export const getDocumentController = async (req, res, next) => {
   try {
     const document = await Document.findOne({
       _id: req.params.id,
-      userId: env.DEV_USER_ID,
+      userId: req.user.id,
     }).select("-__v");
 
     if (!document) {

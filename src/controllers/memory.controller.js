@@ -1,12 +1,15 @@
-import { env } from "../config/env.js";
+/**
+ * Memory Controller
+ * Handles memory retrieval and management operations
+ */
 import {
   deleteMemory,
   getAllMemories,
 } from "../services/memory/memory.service.js";
 
-const getMemories = async (_req, res, next) => {
+const getMemories = async (req, res, next) => {
   try {
-    const memories = await getAllMemories({ userId: env.DEV_USER_ID });
+    const memories = await getAllMemories({ userId: req.user.id });
     res.status(200).json({
       success: true,
       data: memories,
@@ -18,7 +21,7 @@ const getMemories = async (_req, res, next) => {
 
 const removeMemory = async (req, res, next) => {
   try {
-    const deleted = await deleteMemory(env.DEV_USER_ID, req.params.id);
+    const deleted = await deleteMemory(req.user.id, req.params.id);
     if (!deleted) {
       return res.status(404).json({
         success: false,

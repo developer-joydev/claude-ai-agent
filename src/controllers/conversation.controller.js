@@ -1,3 +1,7 @@
+/**
+ * Conversation Controller
+ * Handles conversation creation, retrieval, and message sending
+ */
 import conversationService from "../services/conversation.service.js";
 import { sendSSE } from "../utils/sse.js";
 import {
@@ -19,6 +23,7 @@ const createConversation = async (req, res, next) => {
 
     const conversation = await conversationService.createConversation(
       validation.data,
+      req.user.id,
     );
     return res.status(201).json({
       success: true,
@@ -42,7 +47,11 @@ const getConversations = async (req, res, next) => {
     }
 
     const { page, limit } = validation.data;
-    const result = await conversationService.getConversations({ page, limit });
+    const result = await conversationService.getConversations({
+      page,
+      limit,
+      userId: req.user.id,
+    });
     return res.status(200).json({
       success: true,
       message: "Conversations retrieved successfully",
@@ -77,6 +86,7 @@ const getConversation = async (req, res, next) => {
     const result = await conversationService.getConversationMessages(
       id,
       validation.data,
+      req.user.id,
     );
 
     return res.status(200).json({
@@ -106,6 +116,7 @@ const sendMessage = async (req, res, next) => {
 
     const result = await conversationService.sendMessage({
       conversationId: id,
+      userId: req.user.id,
       message: validation.data.message,
       planning: validation.data.planning ?? false,
     });
@@ -123,7 +134,10 @@ const sendMessage = async (req, res, next) => {
 const deleteConversation = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const deleted = await conversationService.deleteConversation(id);
+    const deleted = await conversationService.deleteConversation(
+      id,
+      req.user.id,
+    );
     if (!deleted) {
       return res.status(404).json({
         success: false,
@@ -168,6 +182,7 @@ const streamMessage = async (req, res, _next) => {
   try {
     const result = await conversationService.sendMessage({
       conversationId,
+      userId: req.user.id,
       message,
       planning,
       onTextDelta: (text) => {

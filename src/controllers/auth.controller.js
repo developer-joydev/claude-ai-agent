@@ -1,3 +1,7 @@
+/**
+ * Authentication Controller
+ * Handles user authentication and
+ */
 import { z } from "zod";
 import User from "../models/user.model.js";
 import { loginUser, registerUser } from "../services/auth/auth.service.js";

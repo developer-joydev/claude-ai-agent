@@ -7,31 +7,49 @@
  * 4. Reject missing or disabled users.
  * 5. Attach the verified identity to req.user.
  */
+
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import { verifyAccessToken } from "../services/auth/token.service.js";
 
-export const requireAuth = async (req, res, next) => {
+export async function requireAuth(req, res, next) {
+  const authorization = req.headers.authorization;
+
+  if (!authorization?.startsWith("Bearer ")) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required.",
+    });
+  }
+
+  const token = authorization.slice(7).trim();
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required.",
+    });
+  }
+
+  let payload;
+
   try {
-    const authorization = req.headers.authorization;
+    payload = await verifyAccessToken(token);
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired authentication.",
+    });
+  }
 
-    if (!authorization?.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required.",
-      });
-    }
+  if (!mongoose.Types.ObjectId.isValid(payload.sub)) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid authentication.",
+    });
+  }
 
-    const token = authorization.slice(7).trim();
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required.",
-      });
-    }
-
-    const payload = await verifyAccessToken(token);
-
+  try {
     const user = await User.findById(payload.sub).select(
       "_id name email status",
     );
@@ -49,11 +67,8 @@ export const requireAuth = async (req, res, next) => {
       email: user.email,
     };
 
-    next();
+    return next();
   } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired authentication.",
-    });
+    return next(error);
   }
-};
+}

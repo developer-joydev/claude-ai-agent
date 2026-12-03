@@ -1,25 +1,29 @@
 import mongoose from "mongoose";
 import { runAgent } from "../agents/agent.service.js";
-import { env } from "../config/env.js";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import { extractAndSaveMemories } from "./memory/memory-extraction.service.js";
 
 // Create a new conversation
-const createConversation = async (data = {}) => {
+const createConversation = async ({ title, userId }) => {
   const conversation = new Conversation({
-    title: data.title || "New Conversation",
+    title: title || "New Conversation",
+    userId,
   });
   await conversation.save();
   return conversation;
 };
 
 // Get conversations with pagination
-const getConversations = async ({ page, limit }) => {
+const getConversations = async ({ page, limit, userId }) => {
   const skip = (page - 1) * limit;
   const [conversations, total] = await Promise.all([
-    Conversation.find().sort({ updatedAt: -1 }).skip(skip).limit(limit).lean(),
-    Conversation.countDocuments(),
+    Conversation.find({ userId })
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Conversation.countDocuments({ userId }),
   ]);
 
   return {
@@ -34,11 +38,14 @@ const getConversations = async ({ page, limit }) => {
 };
 
 // Get a conversation by ID
-const getConversationById = async (conversationId) => {
+const getConversationById = async (conversationId, userId) => {
   if (!mongoose.isValidObjectId(conversationId)) {
     return null;
   }
-  const conversation = await Conversation.findById(conversationId).lean();
+  const conversation = await Conversation.findOne({
+    _id: conversationId,
+    userId,
+  }).lean();
   return conversation;
 };
 
@@ -79,7 +86,10 @@ const sendMessage = async ({
     error.statusCode = 404;
     throw error;
   }
-  const conversation = await Conversation.findById(conversationId);
+  const conversation = await Conversation.findOne({
+    _id: conversationId,
+    userId,
+  });
   if (!conversation) {
     const error = new Error("Conversation not found");
     error.statusCode = 404;
@@ -123,7 +133,7 @@ const sendMessage = async ({
   // Generate claude response
   const result = await runAgent({
     messages: claudeMessages,
-    userId: env.DEV_USER_ID,
+    userId,
     onTextDelta,
     planning,
   });
@@ -146,7 +156,7 @@ const sendMessage = async ({
   });
 
   await extractAndSaveMemories({
-    userId: env.DEV_USER_ID,
+    userId,
     conversationId,
     userMessage: message,
     assistantResponse: result.message,
@@ -165,11 +175,14 @@ const sendMessage = async ({
 };
 
 // Delete a conversation
-const deleteConversation = async (conversationId) => {
+const deleteConversation = async (conversationId, userId) => {
   if (!mongoose.isValidObjectId(conversationId)) {
     return null;
   }
-  const conversation = await Conversation.findByIdAndDelete(conversationId);
+  const conversation = await Conversation.findOneAndDelete({
+    _id: conversationId,
+    userId,
+  });
   if (!conversation) {
     return false;
   }
