@@ -4,6 +4,10 @@
  * It selects the provider, builds the context, executes the model call and returns a consistent result format
  */
 import { buildAgentContext } from "../services/agent-context.service.js";
+import {
+  createToolExecutionContext,
+  executeSecureTool,
+} from "../services/agent-tool-security.service.js";
 import claudeProvider from "../services/ai/claude.provider.js";
 import { executePlan } from "../services/planning/plan-executor.service.js";
 import { createPlan } from "../services/planning/planner.service.js";
@@ -11,10 +15,6 @@ import {
   agentToolDefinitions,
   getToolDefinitions,
 } from "../tools/tool.registry.js";
-import {
-  createToolExecutionContext,
-  executeSecureTool,
-} from "./agent-tool-security.service.js";
 import { assistantAgent } from "./assistant.agent.js";
 
 const providers = {

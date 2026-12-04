@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AGENT_SECURITY } from "../../config/agent-security.config.js";
 import { getToolDefinitions } from "../../tools/tool.registry.js";
 
 const planSchema = z.object({
@@ -11,7 +12,7 @@ const planSchema = z.object({
         input: z.record(z.string(), z.unknown()),
       }),
     )
-    .max(5),
+    .max(AGENT_SECURITY.maxPlanningSteps),
 });
 
 const PLANNER_INSTRUCTIONS = `
@@ -76,10 +77,11 @@ export const createPlan = async ({ provider, model, system, messages }) => {
 
   const plan = parsePlan(result.message);
 
-  const allowedToolNames = new Set(availableTools.map((tool) => tool.name));
+  // const allowedToolNames = new Set(availableTools.map((tool) => tool.name));
+  const allowedTools = new Set(AGENT_SECURITY.allowedTools);
 
   for (const step of plan.steps) {
-    if (!allowedToolNames.has(step.tool)) {
+    if (!allowedTools.has(step.tool)) {
       throw new Error(`Planner selected an unknown tool: ${step.tool}`);
     }
   }

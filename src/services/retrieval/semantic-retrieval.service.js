@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 
+import { AGENT_SECURITY } from "../../config/agent-security.config.js";
 import { env } from "../../config/env.js";
 import DocumentChunk from "../../models/document-chunk.model.js";
 import { generateEmbedding } from "../embeddings/voyage.service.js";
@@ -7,7 +8,7 @@ import { generateEmbedding } from "../embeddings/voyage.service.js";
 const VECTOR_INDEX_NAME = "document_chunks_vector_index";
 
 const DEFAULT_LIMIT = 5;
-const MAX_LIMIT = 20;
+const MAX_LIMIT = 20; // not used as implemented RAG context budget
 
 export const retrieveRelevantChunks = async ({
   query,
@@ -25,7 +26,7 @@ export const retrieveRelevantChunks = async ({
 
   const normalizedLimit = Math.min(
     Math.max(Number(limit) || DEFAULT_LIMIT, 1),
-    MAX_LIMIT,
+    AGENT_SECURITY.maxRetrievedChunks,
   );
 
   // Validate an optional document ID before using it as a filter.

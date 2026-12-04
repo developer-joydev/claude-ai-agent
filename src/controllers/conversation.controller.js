@@ -21,10 +21,10 @@ const createConversation = async (req, res, next) => {
       });
     }
 
-    const conversation = await conversationService.createConversation(
-      validation.data,
-      req.user.id,
-    );
+    const conversation = await conversationService.createConversation({
+      ...validation.data,
+      userId: req.user.id,
+    });
     return res.status(201).json({
       success: true,
       message: "Conversation created successfully",
@@ -66,7 +66,10 @@ const getConversations = async (req, res, next) => {
 const getConversation = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const conversation = await conversationService.getConversationById(id);
+    const conversation = await conversationService.getConversationById(
+      id,
+      req.user.id,
+    );
     if (!conversation) {
       return res.status(404).json({
         success: false,

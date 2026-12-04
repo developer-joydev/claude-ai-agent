@@ -1,4 +1,4 @@
-import { executeSecureTool } from "./agent-tool-security.service.js";
+import { executeSecureTool } from "../../services/agent-tool-security.service.js";
 
 const MAX_PLAN_STEPS = 5;
 
@@ -19,7 +19,7 @@ export const executePlan = async ({ plan, toolContext }) => {
       const result = await executeSecureTool({
         name: step.tool,
         input: step.input,
-        context: toolContext,
+        context: toolContext, // prevents the planner from resetting the tool-call budget between steps
       });
       executions.push({
         stepId: step.id,

@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { runAgent } from "../agents/agent.service.js";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
+import { withTimeout } from "../utils/with-timeout.js";
 import { extractAndSaveMemories } from "./memory/memory-extraction.service.js";
 
 // Create a new conversation
@@ -80,6 +81,7 @@ const sendMessage = async ({
   message,
   onTextDelta,
   planning = false,
+  userId,
 }) => {
   if (!mongoose.isValidObjectId(conversationId)) {
     const error = new Error("Conversation not found");
@@ -131,12 +133,16 @@ const sendMessage = async ({
   }));
 
   // Generate claude response
-  const result = await runAgent({
-    messages: claudeMessages,
-    userId,
-    onTextDelta,
-    planning,
-  });
+  const result = await withTimeout(
+    runAgent({
+      messages: claudeMessages,
+      userId,
+      onTextDelta,
+      planning,
+    }),
+    120000,
+    "Agent execution time out",
+  );
 
   // Save claude response
   const assistantMessage = await Message.create({

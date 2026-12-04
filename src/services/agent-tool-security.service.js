@@ -38,7 +38,7 @@ export const executeSecureTool = async ({ name, input, context }) => {
 
   try {
     const result = await executeTool(name, input, context);
-    const serialized = JSON.stringify(result);
+    const serialized = JSON.stringify(result) ?? "null";
 
     if (serialized.length > AGENT_SECURITY.maxToolResultCharacters) {
       return {
