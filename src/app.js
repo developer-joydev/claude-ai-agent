@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 import pinoHttp from "pino-http";
+import { env } from "./config/env.js";
 import errorMiddleware from "./middleware/error.middleware.js";
 import notFoundMiddleware from "./middleware/not-found.middleware.js";
 import {
@@ -19,6 +20,11 @@ import retrievalRoutes from "./routes/retrieval.routes.js";
 import logger from "./utils/logger.js";
 
 const app = express();
+
+// Trust proxy for production behind reverse proxy
+if (env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 
 // Request logging
 app.use(pinoHttp({ logger }));
@@ -48,7 +54,7 @@ app.use("/api/v1/auth", authRoutes);
 // Handle unknown routes
 app.use(notFoundMiddleware);
 
-// Centralized error handling
+// Centralized error handling (must be last middleware after all routes)
 app.use(errorMiddleware);
 
 export default app;

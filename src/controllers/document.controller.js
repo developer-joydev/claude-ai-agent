@@ -4,6 +4,7 @@
  */
 import Document from "../models/document.model.js";
 import { ingestDocument } from "../services/documents/document-ingestion.service.js";
+import { validateUploadedFile } from "../utils/file-validation.js";
 
 export const uploadDocumentController = async (req, res, next) => {
   try {
@@ -13,6 +14,8 @@ export const uploadDocumentController = async (req, res, next) => {
         message: "Please upload a PDF or TXT file.",
       });
     }
+
+    validateUploadedFile(req.file);
 
     const result = await ingestDocument({
       file: req.file,

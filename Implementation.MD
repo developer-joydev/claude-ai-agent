@@ -46,6 +46,11 @@ Add tool permissions, input validation, rate limits, approval workflows and audi
 
 Add automated tests, token usage tracking, cost monitoring, error tracking and execution traces. Reliability
 
+- 11A Automated testing foundation
+- 11B Integration and security testing
+- 11C Logging, tracing and observability
+- 11D AI metrics, cost tracking and evaluation
+
 ### Milestone 12 — Deployment and extensibility
 
 Deploy the application and prepare its architecture for more tools, integrations and multiple agents.

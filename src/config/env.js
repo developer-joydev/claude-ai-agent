@@ -26,6 +26,13 @@ const envSchema = z.object({
   JWT_ISSUER: z.string().default("claude-agent-api"),
   JWT_AUDIENCE: z.string().default("claude-agent-client"),
   JWT_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  TRUST_PROXY: z
+    .enum(["false", "true"])
+    .default("false")
+    .transform((value) => value === "true"),
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+    .default("info"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -36,4 +43,30 @@ if (!parsedEnv.success) {
   process.exit(1);
 }
 
-export const env = parsedEnv.data;
+const env = parsedEnv.data;
+
+if (env.NODE_ENV === "production") {
+  if (env.TRUST_PROXY !== true) {
+    throw new Error(
+      "TRUST_PROXY must be enabled when running behind a trusted production proxy.",
+    );
+  }
+
+  if (
+    env.CORS_ORIGINS.includes("localhost") ||
+    env.CORS_ORIGINS.includes("*")
+  ) {
+    throw new Error(
+      "Production CORS_ORIGINS must not contain localhost or wildcard origins.",
+    );
+  }
+
+  if (
+    env.JWT_SECRET.toLowerCase().includes("replace-with") ||
+    env.JWT_SECRET.length < 32
+  ) {
+    throw new Error("A strong production JWT_SECRET is required.");
+  }
+}
+
+export { env };
