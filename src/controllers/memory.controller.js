@@ -21,7 +21,10 @@ const getMemories = async (req, res, next) => {
 
 const removeMemory = async (req, res, next) => {
   try {
-    const deleted = await deleteMemory(req.user.id, req.params.id);
+    const deleted = await deleteMemory({
+      userId: req.user.id,
+      memoryId: req.params.id,
+    });
     if (!deleted) {
       return res.status(404).json({
         success: false,

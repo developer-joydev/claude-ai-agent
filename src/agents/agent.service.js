@@ -27,8 +27,9 @@ export const runAgent = async ({
   userId,
   onTextDelta,
   planning = false,
+  provider: injectedProvider,
 }) => {
-  const provider = providers[agent.provider];
+  const provider = injectedProvider ?? providers[agent.provider];
   if (!provider) {
     throw new Error(`Provider ${agent.provider} is not supported.`);
   }

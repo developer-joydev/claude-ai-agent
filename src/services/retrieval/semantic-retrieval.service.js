@@ -15,6 +15,7 @@ export const retrieveRelevantChunks = async ({
   userId,
   documentId,
   limit = DEFAULT_LIMIT,
+  dependencies = {},
 }) => {
   if (!query || typeof query !== "string" || !query.trim()) {
     throw new Error("Search query is required.");
@@ -23,6 +24,13 @@ export const retrieveRelevantChunks = async ({
   if (!userId) {
     throw new Error("User ID is required for document retrieval.");
   }
+
+  const embeddingGenerator =
+    dependencies.generateEmbedding ?? generateEmbedding; // added to cover test dependencies
+
+  const aggregateChunks =
+    dependencies.aggregateChunks ??
+    ((pipeline) => DocumentChunk.aggregate(pipeline)); // added to cover test dependencies
 
   const normalizedLimit = Math.min(
     Math.max(Number(limit) || DEFAULT_LIMIT, 1),
@@ -35,7 +43,7 @@ export const retrieveRelevantChunks = async ({
   }
 
   // Generate an embedding specifically for a search query.
-  const queryVector = await generateEmbedding(query.trim(), "query");
+  const queryVector = await embeddingGenerator(query.trim(), "query");
 
   if (
     !Array.isArray(queryVector) ||
@@ -56,7 +64,7 @@ export const retrieveRelevantChunks = async ({
     };
   }
 
-  const results = await DocumentChunk.aggregate([
+  const results = await aggregateChunks([
     {
       $vectorSearch: {
         // The $vectorSearch stage must be the first stage in this aggregation pipeline

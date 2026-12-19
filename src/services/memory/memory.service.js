@@ -89,7 +89,7 @@ export const saveMemory = async ({
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       runValidators: true,
       setDefaultsOnInsert: true,
     },
@@ -153,7 +153,7 @@ export const deleteMemory = async ({ userId, memoryId }) => {
   const memory = await Memory.findOneAndUpdate(
     { userId, _id: memoryId },
     { $set: { isActive: false } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   return Boolean(memory);

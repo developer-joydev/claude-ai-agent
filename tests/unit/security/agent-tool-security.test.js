@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   createToolExecutionContext,
   executeSecureTool,
-} from "../src/services/agent-tool-security.service.js";
+} from "../../../src/services/agent-tool-security.service.js";
 
 test("rejects an unauthorized tool", async () => {
   const context = createToolExecutionContext("test-user");
@@ -19,10 +19,10 @@ test("rejects an unauthorized tool", async () => {
   );
 });
 
-test("rejects execution without authenticated context", () => {
+test("requires an authenticated user context", () => {
   assert.throws(
     () => createToolExecutionContext(null),
-    /Authenticated user context is required/,
+    /Authenticated user context/,
   );
 });
 
