@@ -122,6 +122,7 @@ const sendMessage = async (req, res, next) => {
       userId: req.user.id,
       message: validation.data.message,
       planning: validation.data.planning ?? false,
+      requestId: req.requestId,
     });
 
     return res.status(200).json({
@@ -191,6 +192,7 @@ const streamMessage = async (req, res, _next) => {
       onTextDelta: (text) => {
         sendSSE(res, "text", { text });
       },
+      requestId: req.requestId,
     });
 
     sendSSE(res, "done", {

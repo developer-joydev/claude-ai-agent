@@ -1,9 +1,11 @@
 import cors from "cors";
 import express from "express";
+import { randomUUID } from "node:crypto";
 import pinoHttp from "pino-http";
 import { env } from "./config/env.js";
 import errorMiddleware from "./middleware/error.middleware.js";
 import notFoundMiddleware from "./middleware/not-found.middleware.js";
+import { requestContext } from "./middleware/request-context.middleware.js";
 import {
   aiRateLimiter,
   apiRateLimiter,
@@ -21,13 +23,44 @@ import logger from "./utils/logger.js";
 
 const app = express();
 
+/**
+ * Middleware order:
+ * Request context → pino-http → security middleware → routes → error handler.
+ */
+
 // Trust proxy for production behind reverse proxy
 if (env.NODE_ENV === "production") {
   app.set("trust proxy", 1);
 }
+// Add request ID to each request
+app.use(requestContext);
 
 // Request logging
-app.use(pinoHttp({ logger }));
+// - req.requestId: your middleware-generated ID.
+// - req.id: the ID managed by pino-http.
+app.use(
+  pinoHttp({
+    logger,
+    genReqId: (req, res) => {
+      const requestId = req.requestId || randomUUID();
+      res.setHeader("X-Request-ID", requestId);
+      return requestId;
+    },
+    customProps: (req) => ({
+      requestId: req.id,
+    }),
+    serializers: {
+      req: (req) => ({
+        method: req.method,
+        url: req.url,
+        requestId: req.id,
+      }),
+      res: (res) => ({
+        statusCode: res.statusCode,
+      }),
+    },
+  }),
+);
 
 // Security headers
 app.use(securityHeaders);

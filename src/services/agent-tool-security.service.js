@@ -1,5 +1,7 @@
+import { performance } from "node:perf_hooks";
 import { AGENT_SECURITY } from "../config/agent-security.config.js";
 import { executeTool } from "../tools/tool.registry.js";
+import logger from "../utils/logger.js";
 
 export const createToolExecutionContext = (userId) => {
   if (!userId) {
@@ -36,21 +38,54 @@ export const executeSecureTool = async ({ name, input, context }) => {
   // Count attempted executions, including failed ones.
   context.executionState.toolCalls += 1;
 
+  // Added tool execution observability
+  const startedAt = performance.now();
+
+  const traceContext = {
+    traceId: context.traceId,
+    requestId: context.requestId,
+    userId: context.userId,
+    toolName: name,
+  };
+
+  logger.info({
+    event: "agent_tool_started",
+    ...traceContext,
+  });
+
   try {
     const result = await executeTool(name, input, context);
     const serialized = JSON.stringify(result) ?? "null";
 
-    if (serialized.length > AGENT_SECURITY.maxToolResultCharacters) {
-      return {
-        success: true,
-        truncated: true,
-        message: "Tool result was shortened to fit the context limit.",
-        preview: serialized.slice(0, AGENT_SECURITY.maxToolResultCharacters),
-      };
-    }
+    const finalResult =
+      serialized.length > AGENT_SECURITY.maxToolResultCharacters
+        ? {
+            success: true,
+            truncated: true,
+            message: "Tool result was shortened to fit the context limit.",
+            preview: serialized.slice(
+              0,
+              AGENT_SECURITY.maxToolResultCharacters,
+            ),
+          }
+        : result;
 
-    return result;
+    logger.info({
+      event: "agent_tool_completed",
+      ...traceContext,
+      durationMs: Math.round(performance.now() - startedAt),
+      truncated: serialized.length > AGENT_SECURITY.maxToolResultCharacters,
+    });
+
+    return finalResult;
   } catch (error) {
+    // Added tool execution observability
+    logger.error({
+      event: "agent_tool_failed",
+      ...traceContext,
+      durationMs: Math.round(performance.now() - startedAt),
+      errorName: error?.name ?? "UnknownError",
+    });
     // Do not expose internal errors or external service details to Claude.
     throw new Error(`Tool execution failed: ${name}`);
   }

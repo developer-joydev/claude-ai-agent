@@ -1,4 +1,6 @@
 import mongoose from "mongoose";
+import { performance } from "node:perf_hooks";
+import logger from "../../utils/logger.js";
 
 import { AGENT_SECURITY } from "../../config/agent-security.config.js";
 import { env } from "../../config/env.js";
@@ -24,6 +26,15 @@ export const retrieveRelevantChunks = async ({
   if (!userId) {
     throw new Error("User ID is required for document retrieval.");
   }
+
+  // Added retrieval observability
+  const retrievalStartedAt = performance.now();
+
+  logger.info({
+    event: "rag_retrieval_started",
+    userId: userId.toString(),
+    documentScoped: Boolean(documentId),
+  });
 
   const embeddingGenerator =
     dependencies.generateEmbedding ?? generateEmbedding; // added to cover test dependencies
@@ -104,6 +115,13 @@ export const retrieveRelevantChunks = async ({
       },
     },
   ]);
+
+  logger.info({
+    event: "rag_retrieval_completed",
+    userId: userId.toString(),
+    resultCount: results.length,
+    durationMs: Math.round(performance.now() - retrievalStartedAt),
+  });
 
   return results;
 };

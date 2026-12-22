@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { runAgent } from "../agents/agent.service.js";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
+import { createAgentTrace } from "../utils/agent-trace.js";
 import { withTimeout } from "../utils/with-timeout.js";
 import { extractAndSaveMemories } from "./memory/memory-extraction.service.js";
 
@@ -82,6 +83,7 @@ const sendMessage = async ({
   onTextDelta,
   planning = false,
   userId,
+  requestId,
 }) => {
   if (!mongoose.isValidObjectId(conversationId)) {
     const error = new Error("Conversation not found");
@@ -132,17 +134,37 @@ const sendMessage = async ({
       : msg.content,
   }));
 
+  // added trace for agent execution
+  const trace = createAgentTrace({
+    requestId,
+    userId,
+    conversationId,
+  });
+
+  let result;
+
   // Generate claude response
-  const result = await withTimeout(
-    runAgent({
-      messages: claudeMessages,
-      userId,
-      onTextDelta,
-      planning,
-    }),
-    120000,
-    "Agent execution time out",
-  );
+  try {
+    result = await withTimeout(
+      runAgent({
+        messages: claudeMessages,
+        userId,
+        onTextDelta,
+        planning,
+        requestId,
+        traceId: trace.traceId,
+      }),
+      120000,
+      "Agent execution time out",
+    );
+
+    trace.complete({
+      planningEnabled: planning,
+    });
+  } catch (error) {
+    trace.fail(error);
+    throw error;
+  }
 
   // Save claude response
   const assistantMessage = await Message.create({

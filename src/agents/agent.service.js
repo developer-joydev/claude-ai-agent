@@ -27,6 +27,8 @@ export const runAgent = async ({
   userId,
   onTextDelta,
   planning = false,
+  requestId,
+  traceId,
   provider: injectedProvider,
 }) => {
   const provider = injectedProvider ?? providers[agent.provider];
@@ -35,6 +37,10 @@ export const runAgent = async ({
   }
 
   const toolContext = createToolExecutionContext(userId);
+
+  // added request and trace IDs for observability
+  toolContext.requestId = requestId;
+  toolContext.traceId = traceId;
 
   const context = await buildAgentContext({ agent, messages, userId });
   const agentMessages = [...context.messages];
